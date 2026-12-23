@@ -117,12 +117,13 @@ def vdahm_forward(
     return attn_output, None, past_key_value
 
 def replace_attn(model, target_layers=None, aug_ratio=2, filter=False):
+    global ALL_SCORES
     target_layers = target_layers or []
-    
+
     forward = transformers.models.qwen2_5_vl.modeling_qwen2_5_vl.Qwen2_5_VLSdpaAttention.forward
 
     ALL_SCORES = []
-    
+
     for idx, layer in enumerate(get_layers(model)):
         if idx in target_layers:
             layer.self_attn.forward = partial(vdahm_forward, layer.self_attn, aug_ratio=aug_ratio, filter=filter)

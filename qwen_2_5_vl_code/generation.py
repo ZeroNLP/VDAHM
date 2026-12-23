@@ -545,7 +545,7 @@ def generation_config_init(self, **kwargs):
     # interface.
     self._from_model_config = kwargs.pop("_from_model_config", False)
     self._commit_hash = kwargs.pop("_commit_hash", None)
-    self.transformers_version = kwargs.pop("transformers_version", __version__)
+    self.transformers_version = kwargs.pop("transformers_version", transformers.__version__)
 
     # Additional attributes without default values
     if not self._from_model_config:
@@ -683,24 +683,23 @@ def _vdahm_decoding(
             input_ids_tc = input_ids.clone()
             model_kwargs_tc = copy.deepcopy(model_kwargs)
 
-            if image_ranges and image_ranges[0][0] > 0:
-                model_kwargs_tc['pixel_values'] = None
-                model_kwargs_tc['image_sizes'] = None
-                model_kwargs_tc.pop('image_sizes', None)
+            if image_ranges:
+                seq_len = input_ids_tc.size(1)
+                mask_len = model_kwargs_tc["attention_mask"].size(1)
               
                 for start, end in image_ranges:
                     if start - 1 < input_ids_tc.size(1):
                         input_ids_tc[:, start-1] = pad_token_id
                     
-                    if end + 1 < input_ids_tc.size(1):
-                        input_ids_tc[:, end + 1] = pad_token_id
+                    if end < input_ids_tc.size(1):
+                        input_ids_tc[:, end] = pad_token_id
 
                 for start, end in image_ranges:
                     if start - 1 < model_kwargs_tc["attention_mask"].size(1):
                         model_kwargs_tc["attention_mask"][:, start-1] = 0
                     
-                    if end + 1 < model_kwargs_tc["attention_mask"].size(1):
-                        model_kwargs_tc["attention_mask"][:, end + 1] = 0
+                    if end < model_kwargs_tc["attention_mask"].size(1):
+                        model_kwargs_tc["attention_mask"][:, end] = 0
             
             model_kwargs_tc = self._get_initial_cache_position(input_ids_tc, model_kwargs_tc)
 
